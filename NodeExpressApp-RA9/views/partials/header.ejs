@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ca">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title : 'Dashboard RA9' %></title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="header-brand">
+                <span class="brand-name">Dashboard RA9</span>
+                <span class="brand-sub">E-commerce + BI</span>
+            </div>
+
+            <nav class="header-nav">
+                <a href="/dashboard"
+                    class="nav-link <%= typeof activePage !== 'undefined' && activePage === 'dashboard' ? 'active' : '' %>">
+                    Dashboard
+                </a>
+                <a href="/api/products" class="nav-link" target="_blank">Productes</a>
+                <a href="/api/users" class="nav-link" target="_blank">Usuaris</a>
+                <a href="/api/stats" class="nav-link" target="_blank">Stats</a>
+                <a href="/sync" class="nav-link nav-link--sync" id="syncBtn">Sincronitzar</a>
+            </nav>
+        </div>
+    </header>
+
+    <script>
+        document.getElementById('syncBtn')?.addEventListener('click', async (event) => {
+            event.preventDefault();
+
+            const button = event.currentTarget;
+            button.textContent = 'Sincronitzant...';
+            button.classList.add('is-loading');
+
+            try {
+                const response = await fetch('/sync');
+                const data = await response.json();
+                button.textContent = data.ok ? 'Sincronitzat' : 'Error';
+
+                setTimeout(() => {
+                    window.location.reload();
+                }, 900);
+            } catch (err) {
+                button.textContent = 'Error';
+                button.classList.remove('is-loading');
+            }
+        });
+    </script>

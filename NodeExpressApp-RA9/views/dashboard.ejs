@@ -1,0 +1,130 @@
+<%- include('partials/header', { activePage: 'dashboard', title }) %>
+
+<main class="main-content">
+    <section class="page-title">
+        <h1>Dashboard de botiga online</h1>
+        <p>Dades agafades de FakeStoreAPI i JSONPlaceholder, guardades en SQLite.</p>
+    </section>
+
+    <section class="kpi-grid">
+        <article class="kpi-card">
+            <span class="kpi-label">Productes</span>
+            <strong class="kpi-value"><%= stats.totalProducts %></strong>
+        </article>
+
+        <article class="kpi-card">
+            <span class="kpi-label">Preu mitja</span>
+            <strong class="kpi-value"><%= Number(stats.avgPrice || 0).toFixed(2) %></strong>
+        </article>
+
+        <article class="kpi-card">
+            <span class="kpi-label">Usuaris</span>
+            <strong class="kpi-value"><%= stats.totalUsers %></strong>
+        </article>
+
+        <article class="kpi-card">
+            <span class="kpi-label">Categories</span>
+            <strong class="kpi-value"><%= stats.byCategory.length %></strong>
+        </article>
+    </section>
+
+    <section class="charts-grid">
+        <article class="chart-card">
+            <div class="chart-heading">
+                <h2>Top 5 productes populars</h2>
+                <p>Ordenats pel nombre de ressenyes.</p>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="topReviewsChart"></canvas>
+            </div>
+        </article>
+
+        <article class="chart-card">
+            <div class="chart-heading">
+                <h2>Preu mitja per categoria</h2>
+                <p>Comparacio de les categories principals.</p>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="avgPriceChart"></canvas>
+            </div>
+        </article>
+    </section>
+
+    <% if (stats.totalProducts === 0) { %>
+        <section class="empty-state">
+            <p>No hi ha dades encara. <a href="/sync" id="syncLink">Sincronitza-les ara</a>.</p>
+        </section>
+    <% } %>
+</main>
+
+<footer class="site-footer">
+    <p>RA9 - Node.js, Express, EJS, SQLite i Chart.js</p>
+</footer>
+
+<script id="d-topReviews" type="application/json"><%- JSON.stringify(stats.topByReviews) %></script>
+<script id="d-avgPriceByCategory" type="application/json"><%- JSON.stringify(stats.avgPriceByCategory) %></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    const topReviews = JSON.parse(document.getElementById('d-topReviews').textContent);
+    const avgPriceByCategory = JSON.parse(document.getElementById('d-avgPriceByCategory').textContent);
+
+    Chart.defaults.font.family = 'Arial, sans-serif';
+    Chart.defaults.color = '#334155';
+
+    new Chart(document.getElementById('topReviewsChart'), {
+        type: 'bar',
+        data: {
+            labels: topReviews.map((product) => {
+                return product.title.length > 28 ? product.title.slice(0, 28) + '...' : product.title;
+            }),
+            datasets: [{
+                label: 'Ressenyes',
+                data: topReviews.map((product) => product.rating_count),
+                backgroundColor: '#2563eb'
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                x: { beginAtZero: true }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('avgPriceChart'), {
+        type: 'bar',
+        data: {
+            labels: avgPriceByCategory.map((item) => item._id),
+            datasets: [{
+                label: 'Preu mitja',
+                data: avgPriceByCategory.map((item) => item.avgPrice),
+                backgroundColor: ['#16a34a', '#f97316', '#7c3aed', '#db2777']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+
+    document.getElementById('syncLink')?.addEventListener('click', async (event) => {
+        event.preventDefault();
+        await fetch('/sync');
+        window.location.reload();
+    });
+</script>
+</body>
+
+</html>
